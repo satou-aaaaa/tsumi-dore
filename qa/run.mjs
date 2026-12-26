@@ -102,6 +102,11 @@ const SRC_RE = /^https:\/\/laws\.e-gov\.go\.jp\/law\/140AC0000000045$/;
   check("出典は e-Gov法令検索の刑法だけ", Object.values(G.SRC).every(([, u]) => SRC_RE.test(u)) && Object.keys(G.SRC).length === 1);
   check("懲役・禁錮（拘禁刑にかわった古い言い方）・判例・年号・言い切りを問題にしない", !G.KINDS.some((k) => { const all = [k.why, k.look, k.key]; for (let i = 0; i < 100; i++) { const P = G.make(`${k.id}|nz${i}`); all.push(P.q, P.why, ...P.opts); } return /懲役|禁錮|判例|最高裁|20[0-9]{2}年|絶対/.test(all.join()); }));
   check("2段目の選び肢に1段目の答えの言葉を書かない（1段目の答えから2段目が分かってしまう。fuuryoku-yomi #1 の CodeRabbit）", Object.values(G.GROUPS).every((g) => !TERMS.some((t) => (g.name + g.sub).includes(t))));
+  // 罪名の問題の「正解の理由」は、答えの条と条文を出す（種類ごとの一般の説明だと、この問いの答えの理由にならない。2026-12-26 遊んで見つけた）。条は e-Gov を読んだ表（data.js とは別に書いた）
+  { const ARTT = { 窃盗: 235, 強盗: 236, 詐欺: 246, 恐喝: 249, 横領: 252, 傷害: 204, 暴行: 208, 脅迫: 222, 器物損壊: 261, 住居侵入: 130, 名誉毀損: 230 }, bad = [];
+    for (const id of Object.keys(NAMEK)) for (let i = 0; i < 40; i++) { const P = G.make(`${id}|art${i}`); if (!P.why.startsWith(`「${P.ans}」は刑法第${ARTT[P.ans]}条。条文：「`) || !/」/.test(P.why)) bad.push(P.ans + ":" + P.why.slice(0, 20)); }
+    check("罪名の問題の正解の理由に、答えの条（刑法第N条）と条文が出る（11の罪名すべて・条は e-Gov のとおり）", bad.length === 0, bad.slice(0, 3).join(" / "));
+    check("決まりの問題の理由は、これまでどおり（条文の引用を出さない）", !/条文：「/.test(G.make("jougen|2026-12-27:d1").why)); }
   check("2段目は6つ（2年以下／3年以下／5年以下／10年以下／15年以下／5年以上の有期）", Object.keys(G.GROUPS).join() === GKEYS.join() && GKEYS.every((g, i) => G.GROUPS[g].name === GNAME[i]));
 }
 {
