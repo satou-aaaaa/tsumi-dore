@@ -31,13 +31,28 @@
   const GOF = [3, 5, 3, 3, 2, 4, 0, 0, 1, 1, 1]; // 罪名の番号 → 刑の重さの番号
   const GWHY = [
     "条文で、拘禁刑の上限が2年です。罰金などもあります。",
-    "条文で、拘禁刑の上限が3年です。罰金や科料もあります。",
+    "条文で、拘禁刑の上限が3年です。罰金もあります（器物損壊は科料もあります）。",
     "条文で、拘禁刑の上限が5年で、罰金は書かれていません。",
     "条文で、拘禁刑の上限が10年です。罰金があるものとないものがあります。",
     "条文で、拘禁刑の上限が15年で、罰金もあります。",
     "条文で、5年以上の有期拘禁刑です。罰金は書かれていません。",
   ];
   const GSRC = Object.fromEntries(GK.map((g) => [g, ["law"]]));
+  // 罪名ごとの条と条文（e-Gov 2026-12-26 に読み直した。長い所は…で略す）。正解の理由に出す。むずかしい言葉は（）で言いかえる
+  const ART = [235, 236, 246, 249, 252, 204, 208, 222, 261, 130, 230];
+  const LAWQ = [
+    "他人の財物を窃取した者」（窃取＝こっそり取ること）",
+    "暴行又は脅迫を用いて他人の財物を強取した者」（強取＝力で奪い取ること）",
+    "人を欺いて財物を交付させた者」（欺く＝だますこと）",
+    "人を恐喝して財物を交付させた者」",
+    "自己の占有する他人の物を横領した者」（占有＝自分が持っていること）",
+    "人の身体を傷害した者」",
+    "暴行を加えた者が人を傷害するに至らなかったとき」",
+    "生命、身体、自由、名誉又は財産に対し害を加える旨を告知して人を脅迫した者」",
+    "他人の物を損壊し、又は傷害した者」",
+    "正当な理由がないのに、人の住居…に侵入し…た者」",
+    "公然と事実を摘示し、人の名誉を毀損した者」（摘示＝示すこと）",
+  ];
 
   // part:ri:begin（shared-workflows の template/parts/data/ri.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
@@ -205,7 +220,8 @@
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
     const p = k.make(rng(seedOf(tag)), k.lv), grp = k.grp ? GK[GOF[TERMS.indexOf(p.ans)]] : null;
-    return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, ...p, grp, gwhy: grp ? GWHY[GK.indexOf(grp)] : "", src: [...new Set([...k.src, ...(grp ? GSRC[grp] : [])])].map((s) => SRC[s]) };
+    const ti = p.type === "act" ? TERMS.indexOf(p.ans) : -1, why = ti >= 0 ? `「${p.ans}」は刑法第${ART[ti]}条。条文：「${LAWQ[ti]}` : k.why; // 罪名の問題は、答えの条と条文を理由に出す（種類ごとの一般の説明だと、この問いの答えの理由にならない）
+    return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why, ...p, grp, gwhy: grp ? GWHY[GK.indexOf(grp)] : "", src: [...new Set([...k.src, ...(grp ? GSRC[grp] : [])])].map((s) => SRC[s]) };
   }
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;
 
